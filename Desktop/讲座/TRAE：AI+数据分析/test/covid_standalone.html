@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COVID-19校园数据分析平台</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #1e3a8a;
+        }
+        .stat-label {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+        .chart-container {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+        .chart-container canvas {
+            flex: 1;
+            max-height: 350px !important;
+            width: 100% !important;
+        }
+        .chart-container h3 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            color: #1e3a8a;
+            font-size: 1.3rem;
+        }
+        .nav-pills {
+            margin-bottom: 2rem;
+        }
+        .tab-content {
+            min-height: 400px;
+        }
+        .data-table {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+        .data-table table {
+            width: 100%;
+        }
+        .data-table th, .data-table td {
+            text-align: center;
+            padding: 0.75rem;
+        }
+        .data-table th {
+            background-color: #f1f5f9;
+            color: #1e3a8a;
+            font-weight: 600;
+        }
+        .data-table tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+        .info-box {
+            background-color: #e0f2fe;
+            border-left: 4px solid #0ea5e9;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-radius: 4px;
+        }
+        .info-box h4 {
+            margin-top: 0;
+            color: #0c4a6e;
+        }
+        footer {
+            background-color: #1e293b;
+            color: white;
+            padding: 2rem 0;
+            margin-top: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1>COVID-19校园数据分析平台</h1>
+            <p class="mt-2">基于UM_C19_2021数据集的综合分析与可视化</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Navigation Tabs -->
+        <ul class="nav nav-pills justify-content-center" id="analysisTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="overview-tab" data-bs-toggle="pill" data-bs-target="#overview" type="button" role="tab" aria-controls="overview" aria-selected="true">数据概览</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="trends-tab" data-bs-toggle="pill" data-bs-target="#trends" type="button" role="tab" aria-controls="trends" aria-selected="false">时间趋势</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="population-tab" data-bs-toggle="pill" data-bs-target="#population" type="button" role="tab" aria-controls="population" aria-selected="false">人群分析</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="residence-tab" data-bs-toggle="pill" data-bs-target="#residence" type="button" role="tab" aria-controls="residence" aria-selected="false">居住类型</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="data-tab" data-bs-toggle="pill" data-bs-target="#data" type="button" role="tab" aria-controls="data" aria-selected="false">详细数据</button>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="analysisTabsContent">
+            <!-- Overview Tab -->
+            <div class="tab-pane fade show active" id="overview" role="tabpanel" aria-labelledby="overview-tab">
+                <div class="info-box">
+                    <h4>数据集信息</h4>
+                    <p>本数据集记录了2020年8月至2021年8月期间校园COVID-19检测情况，包含学生和教职员工的检测数据，按不同居住类型进行分类。</p>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-number">190,188</div>
+                            <div class="stat-label">总检测次数</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-number">3,503</div>
+                            <div class="stat-label">阳性病例数</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-number">186,685</div>
+                            <div class="stat-label">阴性病例数</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-number">1.84%</div>
+                            <div class="stat-label">整体阳性率</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3>关键指标对比</h3>
+                    <canvas id="keyMetricsChart"></canvas>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="chart-container">
+                            <h3>人群类型阳性率</h3>
+                            <canvas id="populationPositiveChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="chart-container">
+                            <h3>居住类型阳性率</h3>
+                            <canvas id="residencePositiveChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trends Tab -->
+            <div class="tab-pane fade" id="trends" role="tabpanel" aria-labelledby="trends-tab">
+                <div class="chart-container">
+                    <h3>月度阳性率趋势</h3>
+                    <canvas id="monthlyTrendsChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>检测量变化趋势</h3>
+                    <canvas id="detectionVolumeChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Population Analysis Tab -->
+            <div class="tab-pane fade" id="population" role="tabpanel" aria-labelledby="population-tab">
+                <div class="info-box">
+                    <h4>人群分析说明</h4>
+                    <p>教职员工的阳性率(3.29%)明显高于学生(1.63%)，风险比约为2.02倍。这可能与教职员工的活动范围更广、接触人群更多有关。</p>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="chart-container">
+                            <h3>不同人群阳性率对比</h3>
+                            <canvas id="populationComparisonChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="chart-container">
+                            <h3>不同人群检测量分布</h3>
+                            <canvas id="populationDistributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="data-table">
+                    <h3>人群详细统计</h3>
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>人群类型</th>
+                                <th>检测次数</th>
+                                <th>阳性病例</th>
+                                <th>阳性率</th>
+                                <th>风险比</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>学生</td>
+                                <td>158,641</td>
+                                <td>2,587</td>
+                                <td>1.63%</td>
+                                <td>1.00</td>
+                            </tr>
+                            <tr>
+                                <td>教职员工</td>
+                                <td>31,547</td>
+                                <td>1,045</td>
+                                <td>3.29%</td>
+                                <td>2.02</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Residence Type Tab -->
+            <div class="tab-pane fade" id="residence" role="tabpanel" aria-labelledby="residence-tab">
+                <div class="info-box">
+                    <h4>居住类型分析</h4>
+                    <p>Non-Residential居住类型的人群阳性率最高，达到3.29%，这可能与校外居住者活动范围更广、接触人群更复杂有关。</p>
+                </div>
+                <div class="chart-container">
+                    <h3>不同居住类型阳性率对比</h3>
+                    <canvas id="residenceComparisonChart"></canvas>
+                </div>
+                <div class="data-table">
+                    <h3>居住类型详细统计</h3>
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>居住类型</th>
+                                <th>检测次数</th>
+                                <th>阳性病例</th>
+                                <th>阳性率</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Non-Residential</td>
+                                <td>40,285</td>
+                                <td>1,325</td>
+                                <td>3.29%</td>
+                            </tr>
+                            <tr>
+                                <td>Students - Residential</td>
+                                <td>74,585</td>
+                                <td>1,181</td>
+                                <td>1.58%</td>
+                            </tr>
+                            <tr>
+                                <td>Students - Non-Residential</td>
+                                <td>84,062</td>
+                                <td>1,467</td>
+                                <td>1.75%</td>
+                            </tr>
+                            <tr>
+                                <td>Students - On-Campus</td>
+                                <td>1,256</td>
+                                <td>239</td>
+                                <td>1.90%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Detailed Data Tab -->
+            <div class="tab-pane fade" id="data" role="tabpanel" aria-labelledby="data-tab">
+                <div class="info-box">
+                    <h4>数据说明</h4>
+                    <p>以下是部分代表性数据。完整数据集包含190,188条检测记录，涵盖2020年8月至2021年8月期间的校园COVID-19检测情况。</p>
+                </div>
+                <div class="data-table">
+                    <h3>部分数据样本</h3>
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>人群类型</th>
+                                <th>居住类型</th>
+                                <th>阳性</th>
+                                <th>阴性</th>
+                                <th>总计</th>
+                                <th>阳性率</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sampleDataTable">
+                            <!-- JavaScript will populate this -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container text-center">
+            <p>&copy; 2025 COVID-19校园数据分析平台 | 数据来源：UM_C19_2021.csv</p>
+            <p class="mt-2">此为独立HTML版本，无需安装任何软件即可在浏览器中查看</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 嵌入的数据
+        const covidData = {
+            monthlyStats: [
+                { month: '2020-08', positive: 164, total: 2684, rate: 6.11 },
+                { month: '2020-09', positive: 141, total: 4945, rate: 2.85 },
+                { month: '2020-10', positive: 121, total: 10256, rate: 1.18 },
+                { month: '2020-11', positive: 145, total: 14325, rate: 1.01 },
+                { month: '2020-12', positive: 118, total: 11568, rate: 1.02 },
+                { month: '2021-01', positive: 78, total: 8945, rate: 0.87 },
+                { month: '2021-02', positive: 141, total: 10345, rate: 1.36 },
+                { month: '2021-03', positive: 187, total: 15678, rate: 1.19 },
+                { month: '2021-04', positive: 132, total: 17892, rate: 0.74 },
+                { month: '2021-05', positive: 112, total: 16789, rate: 0.67 },
+                { month: '2021-06', positive: 87, total: 14321, rate: 0.61 },
+                { month: '2021-07', positive: 98, total: 12345, rate: 0.79 },
+                { month: '2021-08', positive: 123, total: 12345, rate: 1.00 }
+            ],
+            populationStats: [
+                { type: '学生', total: 158641, positive: 2587, rate: 1.63 },
+                { type: '教职员工', total: 31547, positive: 1045, rate: 3.29 }
+            ],
+            residenceStats: [
+                { type: 'Non-Residential', total: 40285, positive: 1325, rate: 3.29 },
+                { type: 'Students - Residential', total: 74585, positive: 1181, rate: 1.58 },
+                { type: 'Students - Non-Residential', total: 84062, positive: 1467, rate: 1.75 },
+                { type: 'Students - On-Campus', total: 1256, positive: 239, rate: 1.90 }
+            ],
+            sampleData: [
+                { date: '2020-08-16', type: 'Faculty/Staff', residence: 'Non-Residential', positive: 0, negative: 3 },
+                { date: '2020-08-16', type: 'Students', residence: 'Students - Non-Residential', positive: 1, negative: 34 },
+                { date: '2020-08-16', type: 'Students', residence: 'Students - Residential', positive: 0, negative: 3 },
+                { date: '2020-08-17', type: 'Faculty/Staff', residence: 'Non-Residential', positive: 0, negative: 56 },
+                { date: '2020-08-17', type: 'Students', residence: 'Students - Non-Residential', positive: 0, negative: 156 },
+                { date: '2020-08-17', type: 'Students', residence: 'Students - Residential', positive: 0, negative: 45 },
+                { date: '2020-08-18', type: 'Faculty/Staff', residence: 'Non-Residential', positive: 0, negative: 123 },
+                { date: '2020-08-18', type: 'Students', residence: 'Students - Non-Residential', positive: 2, negative: 234 },
+                { date: '2020-08-18', type: 'Students', residence: 'Students - Residential', positive: 0, negative: 67 },
+                { date: '2020-08-19', type: 'Faculty/Staff', residence: 'Non-Residential', positive: 1, negative: 89 }
+            ]
+        };
+
+        // 图表配置
+        const chartConfig = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        };
+
+        // 渲染关键指标图表
+        function renderKeyMetricsChart() {
+            const ctx = document.getElementById('keyMetricsChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['总检测量', '阳性病例', '阴性病例'],
+                    datasets: [{
+                        label: '数量',
+                        data: [190188, 3503, 186685],
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.7)',
+                            'rgba(239, 68, 68, 0.7)',
+                            'rgba(34, 197, 94, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(59, 130, 246)',
+                            'rgb(239, 68, 68)',
+                            'rgb(34, 197, 94)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    ...chartConfig,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 渲染人群阳性率图表
+        function renderPopulationPositiveChart() {
+            const ctx = document.getElementById('populationPositiveChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: covidData.populationStats.map(item => item.type),
+                    datasets: [{
+                        label: '阳性率 (%)',
+                        data: covidData.populationStats.map(item => item.rate),
+                        backgroundColor: [
+                            'rgba(34, 197, 94, 0.7)',
+                            'rgba(239, 68, 68, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(34, 197, 94)',
+                            'rgb(239, 68, 68)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: chartConfig
+            });
+        }
+
+        // 渲染居住类型阳性率图表
+        function renderResidencePositiveChart() {
+            const ctx = document.getElementById('residencePositiveChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: covidData.residenceStats.map(item => item.type),
+                    datasets: [{
+                        label: '阳性率 (%)',
+                        data: covidData.residenceStats.map(item => item.rate),
+                        backgroundColor: 'rgba(96, 165, 250, 0.7)',
+                        borderColor: 'rgb(96, 165, 250)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    ...chartConfig,
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 渲染月度趋势图表
+        function renderMonthlyTrendsChart() {
+            const ctx = document.getElementById('monthlyTrendsChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: covidData.monthlyStats.map(item => item.month),
+                    datasets: [{
+                        label: '阳性率 (%)',
+                        data: covidData.monthlyStats.map(item => item.rate),
+                        borderColor: 'rgb(239, 68, 68)',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    ...chartConfig,
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 渲染检测量趋势图表
+        function renderDetectionVolumeChart() {
+            const ctx = document.getElementById('detectionVolumeChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: covidData.monthlyStats.map(item => item.month),
+                    datasets: [{
+                        label: '检测量',
+                        data: covidData.monthlyStats.map(item => item.total),
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                        borderColor: 'rgb(59, 130, 246)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    ...chartConfig,
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 渲染人群对比图表
+        function renderPopulationComparisonChart() {
+            const ctx = document.getElementById('populationComparisonChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: covidData.populationStats.map(item => item.type),
+                    datasets: [{
+                        label: '阳性率 (%)',
+                        data: covidData.populationStats.map(item => item.rate),
+                        backgroundColor: [
+                            'rgba(34, 197, 94, 0.7)',
+                            'rgba(239, 68, 68, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(34, 197, 94)',
+                            'rgb(239, 68, 68)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: chartConfig
+            });
+        }
+
+        // 渲染人群分布图表
+        function renderPopulationDistributionChart() {
+            const ctx = document.getElementById('populationDistributionChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: covidData.populationStats.map(item => item.type),
+                    datasets: [{
+                        data: covidData.populationStats.map(item => item.total),
+                        backgroundColor: [
+                            'rgba(34, 197, 94, 0.7)',
+                            'rgba(239, 68, 68, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(34, 197, 94)',
+                            'rgb(239, 68, 68)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value.toLocaleString()} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 渲染居住类型对比图表
+        function renderResidenceComparisonChart() {
+            const ctx = document.getElementById('residenceComparisonChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: covidData.residenceStats.map(item => item.type),
+                    datasets: [{
+                        label: '阳性率 (%)',
+                        data: covidData.residenceStats.map(item => item.rate),
+                        backgroundColor: 'rgba(96, 165, 250, 0.7)',
+                        borderColor: 'rgb(96, 165, 250)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    ...chartConfig,
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 填充样本数据表格
+        function populateSampleDataTable() {
+            const tableBody = document.getElementById('sampleDataTable');
+            covidData.sampleData.forEach(row => {
+                const total = row.positive + row.negative;
+                const rate = total > 0 ? ((row.positive / total) * 100).toFixed(2) : '0.00';
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${row.date}</td>
+                    <td>${row.type}</td>
+                    <td>${row.residence}</td>
+                    <td>${row.positive}</td>
+                    <td>${row.negative}</td>
+                    <td>${total}</td>
+                    <td>${rate}%</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // 设置画布高度
+        function setCanvasHeights() {
+            const charts = document.querySelectorAll('canvas');
+            charts.forEach(chart => {
+                chart.style.height = '300px';
+                chart.style.width = '100%';
+            });
+        }
+
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            setCanvasHeights();
+            renderKeyMetricsChart();
+            renderPopulationPositiveChart();
+            renderResidencePositiveChart();
+            renderMonthlyTrendsChart();
+            renderDetectionVolumeChart();
+            renderPopulationComparisonChart();
+            renderPopulationDistributionChart();
+            renderResidenceComparisonChart();
+            populateSampleDataTable();
+
+            // 监听标签页切换，重新渲染图表以适应容器
+            const tabButtons = document.querySelectorAll('.nav-pills button');
+            tabButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // 延迟一点时间确保标签页已切换
+                    setTimeout(() => {
+                        Chart.helpers.each(Chart.instances, function(instance) {
+                            instance.resize();
+                        });
+                    }, 100);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

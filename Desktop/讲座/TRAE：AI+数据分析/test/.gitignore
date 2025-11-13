@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Environment
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Large data files
+*.csv
+*.xlsx
+*.zip
+*.tar.gz
+
+# Logs
+*.log
+logs/
+
+# Build outputs
+/build/
+/dist/
+
+# Temporary files
+/tmp/
+/temp/
