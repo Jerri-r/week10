@@ -1,0 +1,77 @@
+name: Data Update Workflow
+
+on:
+  push:
+    paths:
+      - 'data/**'
+  pull_request:
+    paths:
+      - 'data/**'
+
+jobs:
+  update-database:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Set up Python 3.10
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+        cache: 'pip'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Run data cleaning and merging script
+      run: |
+        python clean_and_merge.py
+        echo "✅ Data cleaning and merging completed successfully"
+
+    - name: Verify database creation
+      run: |
+        if [ -f "merged_data.db" ]; then
+          echo "✅ Database file created successfully"
+          echo "Database file size: $(du -h merged_data.db | cut -f1)"
+        else
+          echo "❌ Database file not found"
+          exit 1
+        fi
+
+    - name: List database contents (for verification)
+      run: |
+        sqlite3 merged_data.db ".tables"
+        sqlite3 merged_data.db "SELECT count(*) FROM main_table;"
+        sqlite3 merged_data.db "SELECT count(*) FROM summary_table;"
+        sqlite3 merged_data.db "SELECT * FROM summary_table;"
+
+    - name: Upload database artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: merged-database
+        path: merged_data.db
+        retention-days: 7
+
+    - name: Commit and push database changes
+      run: |
+        git config --local user.email "action@github.com"
+        git config --local user.name "GitHub Action"
+        
+        # Check if database file has changed
+        if git diff --name-only HEAD~1 HEAD | grep -q "merged_data.db"; then
+          echo "Database file was modified in this commit, skipping auto-commit"
+        else
+          git add merged_data.db
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "🔄 Auto-update database from data files"
+            git push
+          fi
+        fi
